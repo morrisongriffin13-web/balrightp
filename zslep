@@ -140,7 +140,7 @@ addButton("Teleport", function()
 
 		if kickEnabled then
 			task.wait(0.2)
-			player:Kick("Dev Test Complete: Teleport Finished")
+			player:Kick("ez lol")
 		end
 	end
 end)

@@ -1,0 +1,130 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local hrp = char:WaitForChild("HumanoidRootPart")
+
+-- 🌈 SYNCED RAINBOW TIMER
+local rainbowTime = 0
+RunService.RenderStepped:Connect(function(dt)
+	rainbowTime += dt * 0.6
+end)
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Parent = player:WaitForChild("PlayerGui")
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+
+-- MAIN FRAME
+local frame = Instance.new("Frame")
+frame.Parent = gui
+frame.Position = UDim2.new(0.5, -160, 0.5, -235)
+frame.Size = UDim2.new(0, 320, 0, 10)
+frame.AutomaticSize = Enum.AutomaticSize.Y
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+frame.BackgroundTransparency = 0.25
+frame.Active = true
+frame.Draggable = true
+frame.ZIndex = 1
+
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
+
+local frameStroke = Instance.new("UIStroke", frame)
+frameStroke.Thickness = 2
+frameStroke.Transparency = 0.15
+
+RunService.RenderStepped:Connect(function()
+	frameStroke.Color = Color3.fromHSV(rainbowTime % 1, 1, 1)
+end)
+
+-- CONTENT
+local content = Instance.new("Frame")
+content.Parent = frame
+content.Size = UDim2.new(1, 0, 0, 0)
+content.AutomaticSize = Enum.AutomaticSize.Y
+content.BackgroundTransparency = 1
+content.ZIndex = 10
+
+local layout = Instance.new("UIListLayout")
+layout.Parent = content
+layout.Padding = UDim.new(0, 4)
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+
+local bottomPadding = Instance.new("UIPadding")
+bottomPadding.Parent = content
+bottomPadding.PaddingBottom = UDim.new(0, 14)
+
+-- TITLE
+local title = Instance.new("TextLabel")
+title.Parent = content
+title.Size = UDim2.new(1, 0, 0, 45)
+title.BackgroundTransparency = 1
+title.Text = "Balright Teleports!"
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 26
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextStrokeTransparency = 0.5
+title.ZIndex = 11
+
+-- DATA
+local savedCFrame = nil
+local order = 2
+
+-- BUTTON FUNCTION
+local function addButton(text, callback)
+	local btn = Instance.new("TextButton")
+	btn.Parent = content
+	btn.Size = UDim2.new(0.9, 0, 0, 45)
+	btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+	btn.BackgroundTransparency = 0.1
+	btn.Text = text
+	btn.Font = Enum.Font.GothamBlack
+	btn.TextSize = 18
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.TextStrokeTransparency = 0.65
+	btn.LayoutOrder = order
+	btn.ZIndex = 11
+
+	order += 1
+
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+
+	local stroke = Instance.new("UIStroke", btn)
+	stroke.Thickness = 2
+	stroke.Transparency = 0.2
+
+	RunService.RenderStepped:Connect(function()
+		if btn.Parent then
+			stroke.Color = Color3.fromHSV((rainbowTime + btn.LayoutOrder * 0.03) % 1, 1, 1)
+		end
+	end)
+
+	btn.MouseButton1Down:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.08), {
+			Size = UDim2.new(0.86, 0, 0, 42)
+		}):Play()
+	end)
+
+	btn.MouseButton1Up:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = UDim2.new(0.9, 0, 0, 45)
+		}):Play()
+	end)
+
+	btn.MouseButton1Click:Connect(callback)
+end
+
+-- BUTTONS
+addButton("Save Position", function()
+	savedCFrame = hrp.CFrame
+end)
+
+addButton("Teleport", function()
+	if savedCFrame then
+		hrp.CFrame = savedCFrame
+	end
+end)

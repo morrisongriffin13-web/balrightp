@@ -6,10 +6,22 @@ local player = Players.LocalPlayer
 local char = player.Character or player.CharacterAdded:Wait()
 local hrp = char:WaitForChild("HumanoidRootPart")
 
--- 🌈 SYNCED RAINBOW TIMER
+-- 🌈 RAINBOW SYNC
 local rainbowTime = 0
 RunService.RenderStepped:Connect(function(dt)
 	rainbowTime += dt * 0.6
+end)
+
+-- 👻 NOCLIP
+local noclip = false
+RunService.Stepped:Connect(function()
+	if noclip and player.Character then
+		for _, v in pairs(player.Character:GetDescendants()) do
+			if v:IsA("BasePart") then
+				v.CanCollide = false
+			end
+		end
+	end
 end)
 
 -- GUI
@@ -18,7 +30,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 
--- MAIN FRAME
+-- FRAME
 local frame = Instance.new("Frame")
 frame.Parent = gui
 frame.Position = UDim2.new(0.5, -160, 0.5, -235)
@@ -28,7 +40,6 @@ frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
 frame.BackgroundTransparency = 0.25
 frame.Active = true
 frame.Draggable = true
-frame.ZIndex = 1
 
 Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
 
@@ -46,11 +57,10 @@ content.Parent = frame
 content.Size = UDim2.new(1, 0, 0, 0)
 content.AutomaticSize = Enum.AutomaticSize.Y
 content.BackgroundTransparency = 1
-content.ZIndex = 10
 
 local layout = Instance.new("UIListLayout")
 layout.Parent = content
-layout.Padding = UDim.new(0, 4)
+layout.Padding = UDim.new(0, 6) -- 👈 slightly more spacing so title is clearly separated
 layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 
@@ -58,9 +68,10 @@ local bottomPadding = Instance.new("UIPadding")
 bottomPadding.Parent = content
 bottomPadding.PaddingBottom = UDim.new(0, 14)
 
--- TITLE
+-- TITLE (FORCED FIRST)
 local title = Instance.new("TextLabel")
 title.Parent = content
+title.LayoutOrder = 1 -- 🔥 ALWAYS TOP
 title.Size = UDim2.new(1, 0, 0, 45)
 title.BackgroundTransparency = 1
 title.Text = "Balright Teleports!"
@@ -68,16 +79,16 @@ title.Font = Enum.Font.GothamBlack
 title.TextSize = 26
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.TextStrokeTransparency = 0.5
-title.ZIndex = 11
 
 -- DATA
 local savedCFrame = nil
 local order = 2
 
--- BUTTON FUNCTION
+-- BUTTON SYSTEM
 local function addButton(text, callback)
 	local btn = Instance.new("TextButton")
 	btn.Parent = content
+	btn.LayoutOrder = order -- 🔥 ALWAYS BELOW TITLE
 	btn.Size = UDim2.new(0.9, 0, 0, 45)
 	btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
 	btn.BackgroundTransparency = 0.1
@@ -86,8 +97,6 @@ local function addButton(text, callback)
 	btn.TextSize = 18
 	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
 	btn.TextStrokeTransparency = 0.65
-	btn.LayoutOrder = order
-	btn.ZIndex = 11
 
 	order += 1
 
@@ -103,28 +112,24 @@ local function addButton(text, callback)
 		end
 	end)
 
-	btn.MouseButton1Down:Connect(function()
-		TweenService:Create(btn, TweenInfo.new(0.08), {
-			Size = UDim2.new(0.86, 0, 0, 42)
-		}):Play()
-	end)
-
-	btn.MouseButton1Up:Connect(function()
-		TweenService:Create(btn, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Size = UDim2.new(0.9, 0, 0, 45)
-		}):Play()
-	end)
-
 	btn.MouseButton1Click:Connect(callback)
 end
 
--- BUTTONS
+-- SAVE
 addButton("Save Position", function()
 	savedCFrame = hrp.CFrame
 end)
 
+-- TELEPORT + KICK
 addButton("Teleport", function()
 	if savedCFrame then
 		hrp.CFrame = savedCFrame
+		task.wait(0.2)
+		player:Kick("ez lol")
 	end
+end)
+
+-- NOCLIP
+addButton("Toggle Noclip", function()
+	noclip = not noclip
 end)

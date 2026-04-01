@@ -60,7 +60,7 @@ content.BackgroundTransparency = 1
 
 local layout = Instance.new("UIListLayout")
 layout.Parent = content
-layout.Padding = UDim.new(0, 6) -- 👈 slightly more spacing so title is clearly separated
+layout.Padding = UDim.new(0, 6)
 layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 
@@ -68,34 +68,41 @@ local bottomPadding = Instance.new("UIPadding")
 bottomPadding.Parent = content
 bottomPadding.PaddingBottom = UDim.new(0, 14)
 
--- TITLE (FORCED FIRST)
+-- TITLE
 local title = Instance.new("TextLabel")
 title.Parent = content
-title.LayoutOrder = 1 -- 🔥 ALWAYS TOP
+title.LayoutOrder = 1
 title.Size = UDim2.new(1, 0, 0, 45)
 title.BackgroundTransparency = 1
 title.Text = "Balright Teleports!"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 26
-title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextColor3 = Color3.fromRGB(255,255,255)
 title.TextStrokeTransparency = 0.5
 
 -- DATA
 local savedCFrame = nil
 local order = 2
 
+-- KICK TOGGLE
+local kickEnabled = false
+local kickButtonRef = nil
+
 -- BUTTON SYSTEM
-local function addButton(text, callback)
+local function addButton(text, callback, colorFunc)
 	local btn = Instance.new("TextButton")
 	btn.Parent = content
-	btn.LayoutOrder = order -- 🔥 ALWAYS BELOW TITLE
+	btn.LayoutOrder = order
 	btn.Size = UDim2.new(0.9, 0, 0, 45)
-	btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
-	btn.BackgroundTransparency = 0.1
+
+	-- 🔥 UPDATED TRANSPARENCY
+	btn.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	btn.BackgroundTransparency = 0.5
+
 	btn.Text = text
 	btn.Font = Enum.Font.GothamBlack
 	btn.TextSize = 18
-	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.TextColor3 = Color3.fromRGB(255,255,255)
 	btn.TextStrokeTransparency = 0.65
 
 	order += 1
@@ -109,10 +116,16 @@ local function addButton(text, callback)
 	RunService.RenderStepped:Connect(function()
 		if btn.Parent then
 			stroke.Color = Color3.fromHSV((rainbowTime + btn.LayoutOrder * 0.03) % 1, 1, 1)
+
+			if colorFunc then
+				btn.BackgroundColor3 = colorFunc()
+			end
 		end
 	end)
 
 	btn.MouseButton1Click:Connect(callback)
+
+	return btn
 end
 
 -- SAVE
@@ -120,13 +133,29 @@ addButton("Save Position", function()
 	savedCFrame = hrp.CFrame
 end)
 
--- TELEPORT + KICK
+-- TELEPORT
 addButton("Teleport", function()
 	if savedCFrame then
 		hrp.CFrame = savedCFrame
-		task.wait(0.2)
-		player:Kick("ez lol")
+
+		if kickEnabled then
+			task.wait(0.2)
+			player:Kick("Dev Test Complete: Teleport Finished")
+		end
 	end
+end)
+
+-- KICK TOGGLE
+kickButtonRef = addButton("Kick After Teleport: OFF", function()
+	kickEnabled = not kickEnabled
+
+	if kickEnabled then
+		kickButtonRef.Text = "Kick After Teleport: ON"
+	else
+		kickButtonRef.Text = "Kick After Teleport: OFF"
+	end
+end, function()
+	return kickEnabled and Color3.fromRGB(0,200,0) or Color3.fromRGB(200,0,0)
 end)
 
 -- NOCLIP
